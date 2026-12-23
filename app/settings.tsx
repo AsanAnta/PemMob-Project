@@ -11,8 +11,16 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
+import * as Device from "expo-device";
 import { useTheme } from "../contexts/ThemeContext";
 import { useAuth } from "../contexts/AuthContext";
+import {
+  getDailyReminderEnabled,
+  registerForPushNotificationsAsync,
+  toggleDailyCareReminder,
+} from "../services/notificationService";
+import { triggerLightHaptic, triggerSuccessHaptic } from "../utils/haptics";
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -20,6 +28,13 @@ export default function SettingsScreen() {
   const { user, signOut } = useAuth();
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
+  const [dailyReminderOn, setDailyReminderOn] = useState<boolean>(false);
+  const [pushToken, setPushToken] = useState<string>("");
+  const [isFetchingToken, setIsFetchingToken] = useState<boolean>(false);
+
+  useEffect(() => {
+    void getDailyReminderEnabled().then(setDailyReminderOn);
+  }, []);
 
   useEffect(() => {
     setStatusMessage(
@@ -28,6 +43,40 @@ export default function SettingsScreen() {
         : "Mode Terang aktif — tampilan cerah standar."
     );
   }, [isDark]);
+
+  const handleToggleDailyReminder = async (nextValue: boolean) => {
+    triggerLightHaptic();
+    const result = await toggleDailyCareReminder(nextValue, 9, 0);
+    setDailyReminderOn(result);
+    if (nextValue && !result) {
+      Alert.alert(
+        "Izin Notifikasi Diperlukan",
+        "Aktifkan izin notifikasi di pengaturan perangkat untuk menyalakan pengingat harian."
+      );
+    }
+  };
+
+  const handleCopyPushToken = async () => {
+    triggerLightHaptic();
+    setIsFetchingToken(true);
+    try {
+      const token = await registerForPushNotificationsAsync();
+      setPushToken(token);
+      await Clipboard.setStringAsync(token);
+      await triggerSuccessHaptic();
+      Alert.alert("Token Disalin", token);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Gagal mengambil push token.";
+      if (Platform.OS === "web") {
+        window.alert(msg);
+      } else {
+        Alert.alert("Info Push Token", msg);
+      }
+    } finally {
+      setIsFetchingToken(false);
+    }
+  };
 
   const handleSignOut = async () => {
     const doLogout = async () => {
@@ -152,7 +201,10 @@ export default function SettingsScreen() {
 
           <Switch
             value={isDark}
-            onValueChange={toggleTheme}
+            onValueChange={() => {
+              triggerLightHaptic();
+              toggleTheme();
+            }}
             trackColor={{ false: "#D1D5DB", true: colors.accent }}
             thumbColor="#FFFFFF"
           />
@@ -161,6 +213,141 @@ export default function SettingsScreen() {
         <Text style={[styles.infoText, { color: colors.muted }]}>
           {statusMessage}
         </Text>
+      </View>
+
+      {/* 2A-2. PENGATURAN PENGINGAT HARIAN (MODUL 6) */}
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
+        <View style={styles.row}>
+          <View style={[styles.rowLeft, { flex: 1, marginRight: 10 }]}>
+            <View
+              style={[
+                styles.iconBox,
+                { backgroundColor: colors.serviceBg },
+              ]}
+            >
+              <Ionicons
+                name="alarm-outline"
+                size={22}
+                color={colors.accent}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.title, { color: colors.text }]}>
+                Pengingat Perawatan Harian
+              </Text>
+              <Text style={[styles.subtitle, { color: colors.muted }]}>
+                {dailyReminderOn
+                  ? "Aktif — pengingat otomatis tiap pukul 09:00"
+                  : "Nonaktif"}
+              </Text>
+            </View>
+          </View>
+
+          <Switch
+            value={dailyReminderOn}
+            onValueChange={handleToggleDailyReminder}
+            trackColor={{ false: "#D1D5DB", true: colors.accent }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+      </View>
+
+      {/* 2B. INFORMASI PERANGKAT — EXPO DEVICE (MODUL 5 DEVICE ACCESS TAMBAHAN) */}
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
+        <View style={styles.row}>
+          <View style={styles.rowLeft}>
+            <View
+              style={[
+                styles.iconBox,
+                { backgroundColor: colors.serviceBg },
+              ]}
+            >
+              <Ionicons
+                name="phone-portrait-outline"
+                size={22}
+                color={colors.accent}
+              />
+            </View>
+            <View>
+              <Text style={[styles.title, { color: colors.text }]}>
+                Informasi Perangkat
+              </Text>
+              <Text style={[styles.subtitle, { color: colors.muted }]}>
+                Expo Device & Haptics Aktif
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+        <View style={styles.detailRow}>
+          <Text style={[styles.detailLabel, { color: colors.muted }]}>Perangkat:</Text>
+          <Text style={[styles.detailValue, { color: colors.text }]}>
+            {Device.brand || Platform.OS} {Device.modelName || ""}
+          </Text>
+        </View>
+        <View style={styles.detailRow}>
+          <Text style={[styles.detailLabel, { color: colors.muted }]}>Sistem Operasi:</Text>
+          <Text style={[styles.detailValue, { color: colors.text }]}>
+            {Device.osName || Platform.OS} {Device.osVersion || ""}
+          </Text>
+        </View>
+        <View style={styles.detailRow}>
+          <Text style={[styles.detailLabel, { color: colors.muted }]}>Lingkungan:</Text>
+          <Text style={[styles.detailValue, { color: colors.text }]}>
+            {Device.isDevice ? "Perangkat Fisik" : "Emulator / Web"}
+          </Text>
+        </View>
+
+        {pushToken ? (
+          <View style={{ marginTop: 8 }}>
+            <Text style={[styles.detailLabel, { color: colors.muted, marginBottom: 4 }]}>
+              Expo Push Token:
+            </Text>
+            <Text
+              selectable
+              style={[
+                styles.detailValue,
+                {
+                  color: colors.text,
+                  fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+                  fontSize: 11,
+                },
+              ]}
+            >
+              {pushToken}
+            </Text>
+          </View>
+        ) : null}
+
+        <Pressable
+          style={[
+            styles.tokenCopyBtn,
+            { backgroundColor: colors.serviceBg, borderColor: colors.border },
+          ]}
+          onPress={handleCopyPushToken}
+          disabled={isFetchingToken}
+        >
+          <Ionicons name="key-outline" size={16} color={colors.accent} />
+          <Text style={[styles.tokenCopyText, { color: colors.accent }]}>
+            {isFetchingToken
+              ? "Mengambil Push Token..."
+              : pushToken
+                ? "Perbarui & Salin Push Token"
+                : "Ambil & Salin Expo Push Token"}
+          </Text>
+        </Pressable>
       </View>
 
       {/* 3. MENU NAVIGASI CEPAT */}
@@ -175,6 +362,22 @@ export default function SettingsScreen() {
           <Ionicons name="receipt-outline" size={20} color={colors.accent} />
           <Text style={[styles.menuButtonText, { color: colors.text }]}>
             Lihat Pesanan Saya di Cloud
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+      </Pressable>
+
+      <Pressable
+        style={[
+          styles.menuButton,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+        onPress={() => router.push("/notifications" as any)}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Ionicons name="notifications-outline" size={20} color={colors.accent} />
+          <Text style={[styles.menuButtonText, { color: colors.text }]}>
+            Kotak Masuk Notifikasi
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
@@ -344,6 +547,21 @@ const styles = StyleSheet.create({
   },
   backButtonText: {
     fontSize: 15,
+    fontWeight: "bold",
+  },
+  tokenCopyBtn: {
+    marginTop: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  tokenCopyText: {
+    fontSize: 12,
     fontWeight: "bold",
   },
 });

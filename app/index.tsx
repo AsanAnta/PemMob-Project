@@ -1,7 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Link, useRouter } from "expo-router";
+import * as Location from "expo-location";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +19,12 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useAuth } from "../contexts/AuthContext";
 import { fetchAllWorkersApi } from "../services/api";
 import { getWorkerWithPromiseChain } from "../services/workerService";
+import { subscribeInbox } from "../services/notificationService";
+import {
+  triggerErrorHaptic,
+  triggerLightHaptic,
+  triggerSuccessHaptic,
+} from "../utils/haptics";
 
 export default function Index() {
   const router = useRouter();
@@ -33,7 +43,76 @@ export default function Index() {
     "Menampilkan semua tukang rekomendasi"
   );
 
+  // State untuk Lokasi GPS Perangkat (Modul 5: expo-location)
+  const [userLocationLabel, setUserLocationLabel] = useState<string>("Jakarta Selatan");
+  const [gpsLocation, setGpsLocation] = useState<Location.LocationObject | null>(null);
+  const [isDetectingGps, setIsDetectingGps] = useState<boolean>(false);
+  const [unreadNotifCount, setUnreadNotifCount] = useState<number>(0);
+
+  useEffect(() => {
+    const unsubscribe = subscribeInbox((items) => {
+      setUnreadNotifCount(items.filter((item) => !item.read).length);
+    });
+    return unsubscribe;
+  }, []);
+
   const searchInputRef = useRef<any>(null);
+
+  const handleDetectLocation = async () => {
+    await triggerLightHaptic();
+    setIsDetectingGps(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        await triggerErrorHaptic();
+        const msg = "Izin akses lokasi ditolak.";
+        if (Platform.OS === "web") {
+          window.alert(msg);
+        } else {
+          Alert.alert("Permission Denied", msg);
+        }
+        return;
+      }
+
+      const currentLocation = await Location.getCurrentPositionAsync({});
+      setGpsLocation(currentLocation);
+
+      try {
+        const placemarks = await Location.reverseGeocodeAsync({
+          latitude: currentLocation.coords.latitude,
+          longitude: currentLocation.coords.longitude,
+        });
+        if (placemarks.length > 0) {
+          const p = placemarks[0];
+          const label = [p.district, p.city || p.subregion]
+            .filter(Boolean)
+            .join(", ");
+          if (label) {
+            setUserLocationLabel(label);
+            await triggerSuccessHaptic();
+            return;
+          }
+        }
+      } catch {
+        // Gunakan koordinat GPS jika reverse geocoding tidak tersedia
+      }
+
+      setUserLocationLabel(
+        `${currentLocation.coords.latitude.toFixed(4)}, ${currentLocation.coords.longitude.toFixed(4)}`
+      );
+      await triggerSuccessHaptic();
+    } catch (err: any) {
+      await triggerErrorHaptic();
+      const msg = err?.message || "Gagal mendapatkan lokasi GPS.";
+      if (Platform.OS === "web") {
+        window.alert(msg);
+      } else {
+        Alert.alert("Lokasi Gagal", msg);
+      }
+    } finally {
+      setIsDetectingGps(false);
+    }
+  };
 
   /**
    * Mengambil data tukang secara asynchronous dari API server
@@ -106,6 +185,7 @@ export default function Index() {
   }, [selectedCategory, searchQuery, filteredWorkers.length]);
 
   const handleSelectService = (serviceName: string) => {
+    triggerLightHaptic();
     setSelectedCategory((prev) =>
       prev === serviceName ? "Semua" : serviceName
     );
@@ -118,17 +198,29 @@ export default function Index() {
     >
       {/* Header */}
       <View style={styles.header}>
-        <View>
+        <View style={{ flex: 1, marginRight: 10 }}>
           <Text style={[styles.locationLabel, { color: colors.muted }]}>
             Halo, {user?.user_metadata?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "Pelanggan"}! 👋
           </Text>
 
-          <View style={styles.locationRow}>
-            <Ionicons name="location" size={16} color={colors.accent} />
-            <Text style={[styles.locationText, { color: colors.text }]}>
-              Jakarta Selatan
+          <Pressable style={styles.locationRow} onPress={handleDetectLocation}>
+            {isDetectingGps ? (
+              <ActivityIndicator size="small" color={colors.accent} />
+            ) : (
+              <Ionicons name="location" size={16} color={colors.accent} />
+            )}
+            <Text
+              style={[styles.locationText, { color: colors.text, flexShrink: 1 }]}
+              numberOfLines={1}
+            >
+              {userLocationLabel}
             </Text>
-          </View>
+            <View style={[styles.gpsPill, { backgroundColor: colors.serviceBg }]}>
+              <Text style={[styles.gpsPillText, { color: colors.accent }]}>
+                {gpsLocation ? "GPS Aktif" : "Cek GPS"}
+              </Text>
+            </View>
+          </Pressable>
         </View>
 
         <View style={styles.headerActions}>
@@ -184,6 +276,31 @@ export default function Index() {
               size={21}
               color={colors.accent}
             />
+          </Pressable>
+
+          {/* Tombol Notifikasi / Pesan Masuk */}
+          <Pressable
+            style={[
+              styles.notificationButton,
+              {
+                backgroundColor: colors.search,
+                borderColor: colors.border,
+              },
+            ]}
+            onPress={() => router.push("/notifications" as any)}
+          >
+            <Ionicons
+              name="notifications-outline"
+              size={21}
+              color={colors.accent}
+            />
+            {unreadNotifCount > 0 && (
+              <View style={styles.unreadBadge}>
+                <Text style={styles.unreadBadgeText}>
+                  {unreadNotifCount > 9 ? "9+" : unreadNotifCount}
+                </Text>
+              </View>
+            )}
           </Pressable>
         </View>
       </View>
@@ -429,6 +546,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "bold",
   },
+  gpsPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  gpsPillText: {
+    fontSize: 10,
+    fontWeight: "bold",
+  },
   notificationButton: {
     width: 44,
     height: 44,
@@ -436,6 +562,23 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  unreadBadge: {
+    position: "absolute",
+    top: -3,
+    right: -3,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "#EA580C",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  unreadBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 10,
+    fontWeight: "bold",
   },
   apiStatusBar: {
     flexDirection: "row",
