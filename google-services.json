@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "925416661169",
+    "project_id": "modul6-codelab-46a11",
+    "storage_bucket": "modul6-codelab-46a11.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:925416661169:android:3bcdf8890b199f069ec290",
+        "android_client_info": {
+          "package_name": "com.asananta.project_mobile2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBnbEmAUpElBDiNdl23UNUoqMNJqR8odvA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:925416661169:android:e0c45ab4aec096569ec290",
+        "android_client_info": {
+          "package_name": "com.modul6.codelab"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBnbEmAUpElBDiNdl23UNUoqMNJqR8odvA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
