@@ -1,5 +1,6 @@
-# 🛠️ Tukang On-Demand — Mobile Service Booking App
+# 🛠️ Tukang On-Demand (Tukang In) — Modul 6
 
+[![Modul](https://img.shields.io/badge/Praktikum-Modul_6-EA580C)]()
 [![React Native](https://img.shields.io/badge/React_Native-0.88.1-61DAFB?logo=react&logoColor=black)](https://reactnative.dev/)
 [![Expo](https://img.shields.io/badge/Expo_SDK-58-000020?logo=expo&logoColor=white)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -8,8 +9,8 @@
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Web-success)]()
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> Proyek Praktikum Pemrograman Mobile — Teknik Informatika, **Universitas Muhammadiyah Malang**.  
-> Aplikasi mobile berbasis **React Native**, **Expo**, dan **Supabase** untuk pencarian, autentikasi aman, pemesanan dengan akses fitur perangkat native (GPS, Kamera, Dokumen, Haptics, & Info Perangkat), serta manajemen notifikasi lokal & remote push (*on-demand home services*).
+> **Rilis Modul 6 (Push Notification & Deep Linking)** — Proyek Praktikum Pemrograman Mobile, Teknik Informatika, **Universitas Muhammadiyah Malang**.  
+> Aplikasi mobile **Tukang In** berbasis **React Native**, **Expo**, dan **Supabase** untuk pencarian, autentikasi aman, pemesanan dengan akses fitur perangkat native (GPS, Kamera, Dokumen, Haptics, & Info Perangkat), serta sistem **notifikasi lokal, pengingat terjadwal, kotak masuk pesanan, dan remote push FCM V1**.
 
 ---
 
@@ -143,9 +144,10 @@ PemMob-Project/
 │   └── haptics.ts              # Helper umpan balik getar expo-haptics lintas platform
 ├── assets/                     # Aset gambar, font, dan ikon
 ├── .env.example                # Template variabel environment Supabase
+├── google-services.json        # Konfigurasi Firebase Android (FCM V1 Push Notification)
 ├── schema_modul4.sql           # Skrip SQL pembuatan tabel `bookings` & policy RLS
 ├── exercise.ts                 # Script latihan resmi Asynchronous Modul 3
-├── app.json                    # Konfigurasi aplikasi Expo
+├── app.json                    # Konfigurasi aplikasi Expo & Android googleServicesFile
 ├── package.json                # Dependensi proyek
 └── tsconfig.json               # Konfigurasi TypeScript
 ```
@@ -174,15 +176,15 @@ PemMob-Project/
 ### Prasyarat
 * [Node.js](https://nodejs.org/) versi 18 atau lebih baru.
 * Akun & Project [Supabase](https://supabase.com/).
-* Ponsel Android/iOS dengan aplikasi **Expo Go** terpasang (disarankan untuk menguji fitur Kamera, GPS, Dokumen, & Haptics secara penuh).
+* Ponsel Android dengan **Development Build APK (`expo-dev-client`)** untuk pengujian **Remote Push Notification (FCM V1)** & **Deep Linking**, atau **Expo Go** untuk fitur UI, Device Access, dan notifikasi lokal.
 
 ### Langkah Instalasi
 
-1. **Clone Repositori & Masuk ke Branch**:
+1. **Clone Repositori & Masuk ke Branch Modul 6**:
    ```bash
    git clone https://github.com/AsanAnta/PemMob-Project.git
    cd PemMob-Project
-   git checkout modul-5
+   git checkout modul-6
    ```
 
 2. **Pasang Dependensi**:
