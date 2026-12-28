@@ -19,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.asananta.project_mobile2"
+      "package": "com.asananta.project_mobile2",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "static",
@@ -46,9 +47,13 @@
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
-        "projectId": "57af7881-a978-4de4-a50c-0784b74de23b"
+        "projectId": "3c501b55-c8b9-4d70-afe9-bd31b3085bc0"
       }
     }
   }

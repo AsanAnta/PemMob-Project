@@ -16,6 +16,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../services/supabase";
+import {
+  addInboxNotification,
+  cancelReminderForBooking,
+  sendInstantOrderNotification,
+} from "../services/notificationService";
 
 interface Booking {
   id: string;
@@ -99,10 +104,66 @@ export default function MyBookingsScreen() {
         .eq("id", item.id);
 
       if (error) throw error;
+      // MODUL 6 (CODELAB 2): Batalkan pengingat jadwal pesanan ini jika masih menunggu
+      await cancelReminderForBooking(item.id).catch(() => false);
+      await addInboxNotification({
+        id: `booking-${item.id}-cancelled`,
+        title: "Pesanan Dibatalkan ❌",
+        body: `Pesanan jasa ${item.worker_name} (${item.paket}) telah dibatalkan.`,
+        category: "order",
+        statusType: "cancelled",
+        targetScreen: "/my-bookings",
+        bookingId: item.id,
+      });
       showAlert("Pesanan Dibatalkan", `Pesanan jasa "${item.worker_name}" telah dibatalkan.`);
     } catch (err: any) {
       showAlert("Gagal Membatalkan", err.message);
       fetchBookings(); // Rollback ke data server
+    }
+  };
+
+  // 2B. UPDATE STATUS PROGRES PESANAN (Tukang Di Perjalanan / Pesanan Selesai)
+  const handleAdvanceStatus = async (item: Booking) => {
+    const nextStatus: Booking["status"] =
+      item.status === "pending" ? "confirmed" : "completed";
+
+    setBookings((prev) =>
+      prev.map((b) => (b.id === item.id ? { ...b, status: nextStatus } : b))
+    );
+
+    try {
+      const { error } = await supabase
+        .from("bookings")
+        .update({ status: nextStatus })
+        .eq("id", item.id);
+
+      if (error) throw error;
+
+      const isOnTheWay = nextStatus === "confirmed";
+      const notifTitle = isOnTheWay
+        ? "Tukang Sedang Di Perjalanan 🛵"
+        : "Pesanan Selesai 🎉";
+      const notifBody = isOnTheWay
+        ? `${item.worker_name} sedang menuju lokasi Anda di ${item.address}.`
+        : `Layanan oleh ${item.worker_name} (${item.paket}) telah selesai. Terima kasih telah memakai Tukang In!`;
+
+      await addInboxNotification({
+        id: `booking-${item.id}-${nextStatus}`,
+        title: notifTitle,
+        body: notifBody,
+        category: "order",
+        statusType: isOnTheWay ? "ontheway" : "completed",
+        targetScreen: "/my-bookings",
+        bookingId: item.id,
+      });
+
+      await sendInstantOrderNotification(notifTitle, notifBody, {
+        screen: "/my-bookings",
+        bookingId: item.id,
+      }).catch(() => null);
+    } catch (err: any) {
+      showAlert("Gagal Memperbarui Status", err.message);
+      fetchBookings();
     }
   };
 
@@ -186,6 +247,41 @@ export default function MyBookingsScreen() {
 
         {/* ACTION BUTTONS */}
         <View style={styles.actionRow}>
+          {(item.status === "pending" || item.status === "confirmed") && (
+            <TouchableOpacity
+              style={[
+                styles.progressBtn,
+                {
+                  borderColor:
+                    item.status === "pending" ? "#2563EB" : "#059669",
+                },
+              ]}
+              onPress={() => handleAdvanceStatus(item)}
+            >
+              <Ionicons
+                name={
+                  item.status === "pending"
+                    ? "bicycle-outline"
+                    : "checkmark-done-outline"
+                }
+                size={14}
+                color={item.status === "pending" ? "#2563EB" : "#059669"}
+              />
+              <Text
+                style={[
+                  styles.progressBtnText,
+                  {
+                    color: item.status === "pending" ? "#2563EB" : "#059669",
+                  },
+                ]}
+              >
+                {item.status === "pending"
+                  ? "Tukang Berangkat"
+                  : "Pesanan Selesai"}
+              </Text>
+            </TouchableOpacity>
+          )}
+
           {item.status !== "cancelled" && item.status !== "completed" && (
             <TouchableOpacity
               style={[styles.cancelBtn, { borderColor: "#EF4444" }]}
@@ -385,6 +481,19 @@ const styles = StyleSheet.create({
   },
   cancelBtnText: {
     color: "#EF4444",
+    fontSize: 11,
+    fontWeight: "bold",
+  },
+  progressBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    gap: 4,
+  },
+  progressBtnText: {
     fontSize: 11,
     fontWeight: "bold",
   },
