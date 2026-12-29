@@ -144,9 +144,8 @@ PemMob-Project/
 │   ├── delay.ts                # Fungsi delay berbasis Promise
 │   └── haptics.ts              # Helper umpan balik getar expo-haptics lintas platform
 ├── assets/                     # Aset ikon kustom Tukang In (launcher, adaptive, splash)
-├── docs/                       # Dokumentasi PDF alur logika kode (Modul 5 & Modul 6)
-│   ├── Dokumentasi_Alur_Logika_Modul_5_Tukang_In.pdf
-│   └── Dokumentasi_Alur_Logika_Modul_6_Tukang_In.pdf
+├── docs/                       # Dokumentasi PDF 16:9 alur logika kode (Modul 1–6 & UAP)
+│   └── Dokumentasi_Alur_Logika_Tukang_In.pdf
 ├── .env.example                # Template variabel environment Supabase
 ├── google-services.json        # Konfigurasi Firebase Android (FCM V1 Push Notification)
 ├── schema_modul4.sql           # Skrip SQL pembuatan tabel `bookings` & policy RLS
