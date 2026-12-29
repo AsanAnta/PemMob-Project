@@ -36,7 +36,7 @@ interface Booking {
 export default function MyBookingsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
 
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -247,7 +247,7 @@ export default function MyBookingsScreen() {
 
         {/* ACTION BUTTONS */}
         <View style={styles.actionRow}>
-          {(item.status === "pending" || item.status === "confirmed") && (
+          {isAdmin && (item.status === "pending" || item.status === "confirmed") && (
             <TouchableOpacity
               style={[
                 styles.progressBtn,
@@ -280,6 +280,20 @@ export default function MyBookingsScreen() {
                   : "Pesanan Selesai"}
               </Text>
             </TouchableOpacity>
+          )}
+
+          {!isAdmin && (item.status === "pending" || item.status === "confirmed") && (
+            <View
+              style={[
+                styles.roleHintPill,
+                { backgroundColor: colors.serviceBg, borderColor: colors.border },
+              ]}
+            >
+              <Ionicons name="lock-closed-outline" size={12} color={colors.muted} />
+              <Text style={[styles.roleHintText, { color: colors.muted }]}>
+                Update progres khusus Admin/Mitra
+              </Text>
+            </View>
           )}
 
           {item.status !== "cancelled" && item.status !== "completed" && (
@@ -509,6 +523,19 @@ const styles = StyleSheet.create({
   deleteBtnText: {
     fontSize: 11,
     fontWeight: "bold",
+  },
+  roleHintPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 6,
+    gap: 4,
+  },
+  roleHintText: {
+    fontSize: 10,
+    fontWeight: "600",
   },
   centerContainer: {
     flex: 1,

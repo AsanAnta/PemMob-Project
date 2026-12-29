@@ -69,8 +69,9 @@ Aplikasi ini mencakup penguasaan materi dari:
   * `<ErrorMessage />`: Penanganan kesalahan jaringan atau kegagalan API dengan opsi retry/muat ulang.
 
 ### 3. Fitur Modul 4 (Database Cloud & Autentikasi Supabase)
-* **Autentikasi & Brankas Kunci Perangkat Keras (*Hardware Vault*)**:
-  * Layar Masuk (`app/(auth)/login.tsx`) dan Pendaftaran (`app/(auth)/register.tsx`) dengan metadata pengguna (Nama Lengkap, Nomor WhatsApp/HP, Role).
+* **Autentikasi, RBAC & Brankas Kunci Perangkat Keras (*Hardware Vault*)**:
+  * Layar Masuk (`app/(auth)/login.tsx`) dan Pendaftaran (`app/(auth)/register.tsx`) dengan metadata pengguna (Nama Lengkap, Nomor WhatsApp/HP, serta pilihan **Peran / Role**: `customer` Pelanggan atau `admin` Admin / Mitra Tukang).
+  * Kontrol akses berbasis peran (**RBAC** via `AuthContext` `role` & `isAdmin`): akun **Admin / Mitra** dapat mengakses tombol pembaruan progres pesanan (*Tukang Berangkat* / *Pesanan Selesai*) di `app/my-bookings.tsx`, sedangkan akun **Pelanggan** dibatasi ke pemesanan, pemantauan status, dan pembatalan pesanannya sendiri.
   * Penyimpanan token sesi terenkripsi via `ExpoSecureStoreAdapter` di `services/supabase.ts` (`expo-secure-store` pada Android/iOS dan `localStorage` pada Web).
 * **Manajemen Sesi Global & Route Guard**:
   * `contexts/AuthContext.tsx` dengan rehidrasi sesi otomatis (`getSession()`) dan listener real-time (`onAuthStateChange()`).
@@ -142,7 +143,10 @@ PemMob-Project/
 ├── utils/                      # Helper & utilitas umum
 │   ├── delay.ts                # Fungsi delay berbasis Promise
 │   └── haptics.ts              # Helper umpan balik getar expo-haptics lintas platform
-├── assets/                     # Aset gambar, font, dan ikon
+├── assets/                     # Aset ikon kustom Tukang In (launcher, adaptive, splash)
+├── docs/                       # Dokumentasi PDF alur logika kode (Modul 5 & Modul 6)
+│   ├── Dokumentasi_Alur_Logika_Modul_5_Tukang_In.pdf
+│   └── Dokumentasi_Alur_Logika_Modul_6_Tukang_In.pdf
 ├── .env.example                # Template variabel environment Supabase
 ├── google-services.json        # Konfigurasi Firebase Android (FCM V1 Push Notification)
 ├── schema_modul4.sql           # Skrip SQL pembuatan tabel `bookings` & policy RLS
@@ -203,9 +207,12 @@ PemMob-Project/
    * Buka **Dashboard Supabase** ➔ menu **SQL Editor** ➔ **New Query**.
    * Jalankan seluruh isi file [`schema_modul4.sql`](schema_modul4.sql).
 
-5. **Jalankan di Development Build atau Expo Go**:
+5. **Jalankan di Development Build / Expo Go atau Build APK Standalone (UAP)**:
    ```bash
-   # Jika memakai APK Development Build (direkomendasikan untuk Remote Push & Deep Link Modul 6)
+   # Build Standalone APK untuk rilis / demo UAP (eas.json preview -> buildType: apk)
+   npx eas-cli build -p android --profile preview
+
+   # Jika memakai APK Development Build (Remote Push & Deep Link Modul 6)
    npx expo start --dev-client --tunnel
 
    # Jika hanya memakai Expo Go (UI, Booking, & Local Notifications)

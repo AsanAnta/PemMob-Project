@@ -29,7 +29,7 @@ import {
 export default function Index() {
   const router = useRouter();
   const { isDark, colors } = useTheme();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
 
   // State untuk Data Asynchronous (Modul 3)
   const [workerList, setWorkerList] = useState<Worker[]>([]);
@@ -200,7 +200,7 @@ export default function Index() {
       <View style={styles.header}>
         <View style={{ flex: 1, marginRight: 10 }}>
           <Text style={[styles.locationLabel, { color: colors.muted }]}>
-            Halo, {user?.user_metadata?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "Pelanggan"}! 👋
+            Halo, {user?.user_metadata?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "Pelanggan"}! 👋 • {isAdmin ? "Admin / Mitra" : "Pelanggan"}
           </Text>
 
           <Pressable style={styles.locationRow} onPress={handleDetectLocation}>

@@ -24,6 +24,7 @@ export default function RegisterScreen() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [selectedRole, setSelectedRole] = useState<'customer' | 'admin'>('customer');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -68,7 +69,7 @@ export default function RegisterScreen() {
           data: {
             full_name: cleanName,
             phone: cleanPhone || '-',
-            role: 'customer',
+            role: selectedRole,
           },
         },
       });
@@ -191,6 +192,64 @@ export default function RegisterScreen() {
                 />
                 <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton}>
                   <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.muted} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* ROLE SELECTOR (RBAC) */}
+            <View style={styles.inputGroup}>
+              <Text style={[styles.label, { color: colors.text }]}>Daftar Sebagai Peran</Text>
+              <View style={styles.roleRow}>
+                <TouchableOpacity
+                  style={[
+                    styles.roleOption,
+                    {
+                      borderColor: selectedRole === 'customer' ? colors.accent : colors.border,
+                      backgroundColor: selectedRole === 'customer' ? colors.serviceBg : colors.search,
+                    },
+                  ]}
+                  onPress={() => setSelectedRole('customer')}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name="person-outline"
+                    size={16}
+                    color={selectedRole === 'customer' ? colors.accent : colors.muted}
+                  />
+                  <Text
+                    style={[
+                      styles.roleOptionText,
+                      { color: selectedRole === 'customer' ? colors.accent : colors.muted },
+                    ]}
+                  >
+                    Pelanggan
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.roleOption,
+                    {
+                      borderColor: selectedRole === 'admin' ? colors.accent : colors.border,
+                      backgroundColor: selectedRole === 'admin' ? colors.serviceBg : colors.search,
+                    },
+                  ]}
+                  onPress={() => setSelectedRole('admin')}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name="shield-checkmark-outline"
+                    size={16}
+                    color={selectedRole === 'admin' ? colors.accent : colors.muted}
+                  />
+                  <Text
+                    style={[
+                      styles.roleOptionText,
+                      { color: selectedRole === 'admin' ? colors.accent : colors.muted },
+                    ]}
+                  >
+                    Admin / Mitra
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -319,6 +378,24 @@ const styles = StyleSheet.create({
   },
   eyeButton: {
     padding: 4,
+  },
+  roleRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  roleOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingVertical: 11,
+    gap: 6,
+  },
+  roleOptionText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   registerBtn: {
     height: 48,
