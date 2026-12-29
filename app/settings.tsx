@@ -25,7 +25,7 @@ import { triggerLightHaptic, triggerSuccessHaptic } from "../utils/haptics";
 export default function SettingsScreen() {
   const router = useRouter();
   const { isDark, toggleTheme, colors } = useTheme();
-  const { user, signOut } = useAuth();
+  const { user, role, isAdmin, signOut } = useAuth();
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
   const [dailyReminderOn, setDailyReminderOn] = useState<boolean>(false);
@@ -142,6 +142,18 @@ export default function SettingsScreen() {
         </View>
 
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+        <View style={styles.detailRow}>
+          <Text style={[styles.detailLabel, { color: colors.muted }]}>Peran (Role):</Text>
+          <Text
+            style={[
+              styles.detailValue,
+              { color: isAdmin ? "#2563EB" : colors.accent, fontWeight: "700" },
+            ]}
+          >
+            {isAdmin ? "Admin / Mitra Tukang" : `Pelanggan (${role})`}
+          </Text>
+        </View>
 
         <View style={styles.detailRow}>
           <Text style={[styles.detailLabel, { color: colors.muted }]}>Nomor HP:</Text>

@@ -2,9 +2,13 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../services/supabase';
 
+export type UserRole = 'customer' | 'admin';
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
+  role: UserRole;
+  isAdmin: boolean;
   isLoading: boolean;
   signOut: () => Promise<void>;
 }
@@ -49,8 +53,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const role: UserRole =
+    user?.user_metadata?.role === 'admin' ? 'admin' : 'customer';
+  const isAdmin = role === 'admin';
+
   return (
-    <AuthContext.Provider value={{ user, session, isLoading, signOut }}>
+    <AuthContext.Provider value={{ user, session, role, isAdmin, isLoading, signOut }}>
       {children}
     </AuthContext.Provider>
   );
